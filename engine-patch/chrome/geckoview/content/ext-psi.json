@@ -1,0 +1,8 @@
+{
+  "windows": {
+    "url": "chrome://geckoview/content/ext-psi-windows.js",
+    "schema": "chrome://geckoview/content/schemas/psi_windows.json",
+    "scopes": ["addon_parent"],
+    "paths": [["windows"]]
+  }
+}

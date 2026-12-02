@@ -1,0 +1,7 @@
+<resources>
+    <!-- Phi classic preset "Mist" -->
+    <color name="psi_ground">#0F1F29</color>
+    <color name="psi_icon_bg">#1E4A63</color>
+    <color name="psi_glass">#D9262A2E</color>
+    <color name="psi_ink">#E6FFFFFF</color>
+</resources>

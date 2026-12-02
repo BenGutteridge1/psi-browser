@@ -1,0 +1,5 @@
+# Psi startup profile: compile all of Psi's own code ahead of time at install, so sheets,
+# the tab overview and the video controls don't stutter the first time they open.
+# Compose, GeckoView and Media3 ship their own profiles, which are merged in automatically.
+HSPLcom/bengutteridge/psi/**->**(**)**
+Lcom/bengutteridge/psi/**;

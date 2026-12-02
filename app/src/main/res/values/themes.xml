@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Psi" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/psi_ground</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

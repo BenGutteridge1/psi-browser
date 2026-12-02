@@ -1,0 +1,21 @@
+@font-face { font-family: "Instrument Serif"; src: url("fonts/InstrumentSerif-Regular.ttf"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; src: url("fonts/InstrumentSerif-Italic.ttf"); }
+:root { --bg: #f7f5f0; --fg: #1c1c1e; --muted: #6d6a63; --rule: #e3ded4; --link: #2f6f97; --size: 19px; color-scheme: light; }
+:root[data-theme="dark"] { --bg: #16181b; --fg: #e9e9ec; --muted: #a2a3a8; --rule: #2b2e33; --link: #8ec5ff; color-scheme: dark; }
+:root[data-theme="sepia"] { --bg: #f1e7d2; --fg: #3b3022; --muted: #7a6a52; --rule: #e0d2b5; --link: #8a5a1c; }
+html { background: var(--bg); }
+body { margin: 0; color: var(--fg); font: 400 var(--size)/1.62 Georgia, "Noto Serif", serif; -webkit-text-size-adjust: 100%; }
+#article { max-width: 38em; margin: 0 auto; padding: 64px 22px 140px; }
+#article article, #article section, #article div { margin: 0; padding: 0; max-width: none; }
+h1.title { font: 400 2.1em/1.05 "Instrument Serif", Georgia, serif; margin: 0 0 12px; text-wrap: balance; }
+.meta { font: 500 0.7em/1.4 system-ui, Roboto, sans-serif; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 26px; }
+#article img, #article video, #article figure { max-width: 100%; height: auto; border-radius: 10px; }
+#article figure { margin: 1.2em 0; } figcaption { font-size: .8em; color: var(--muted); }
+#article a { color: var(--link); }
+#article blockquote { margin: 1em 0; padding-left: 1em; border-left: 3px solid var(--rule); color: var(--muted); }
+#article pre, #article code { font-size: .85em; overflow-x: auto; }
+#article hr { border: 0; border-top: 1px solid var(--rule); }
+#tools { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; z-index: 2; }
+#tools button { all: unset; cursor: pointer; font: 600 13px system-ui, sans-serif; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--rule); border-radius: 15px; height: 30px; padding: 0 11px; display: grid; place-items: center; }
+@media (prefers-reduced-motion: no-preference) { body { transition: background .25s, color .25s; } }

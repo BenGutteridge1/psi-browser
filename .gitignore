@@ -1,0 +1,22 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+dist/
+
+# Local machine settings and signing (the release key lives in ~/.psi-signing, never here)
+local.properties
+*.jks
+*.keystore
+keystore.properties
+.idea/
+*.iml
+.DS_Store
+
+# Private working material
+design/
+testpages/
+BACKLOG.md
+STAGE*.md
