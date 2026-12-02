@@ -161,6 +161,15 @@ fun SettingsScreen(b: Browser) {
         }
         Label("Privacy")
         Group {
+            PsiText("Cookie banners", modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
+            Segmented(listOf("Essential only" to "reject", "Accept all" to "accept", "Ask me" to "off"), s.cookieBanners, "cookieBanners") {
+                s.cookieBanners = it; b.app.core.setCookieMode(it)
+            }
+            PsiText(when (s.cookieBanners) {
+                "reject" -> "Psi answers cookie banners for you, refusing everything except the cookies a site needs to work."
+                "accept" -> "Psi accepts cookie banners for you. Private tabs still refuse non-essential cookies."
+                else -> "Cookie banners are left for you to answer."
+            }, size = 11.sp, color = c.ink2, maxLines = 3, modifier = Modifier.padding(bottom = 11.dp))
             PsiText("Tracking protection", modifier = Modifier.padding(top = 10.dp, bottom = 8.dp))
             Segmented(listOf("Strict" to true, "Standard" to false), s.strictTracking, "tracking") { s.strictTracking = it; b.applyTracking() }
             PsiText(if (s.strictTracking) "Blocks trackers, fingerprinting, cryptominers and social trackers everywhere. A few sites may break: turn it off for one site in its shield."
@@ -192,7 +201,8 @@ fun NewTabToggles(b: Browser) {
         }
         Toggle("Privacy stats", s.ntStats) { s.ntStats = it }
         Toggle("Theme background", s.ntThemeBackground) { s.ntThemeBackground = it }
-        Toggle("Open the keyboard straight away", s.ntKeyboard) { s.ntKeyboard = it }
+        Toggle("Open the keyboard on a new tab", s.ntKeyboard) { s.ntKeyboard = it }
+        Toggle("Open the keyboard when Psi opens", s.keyboardOnOpen) { s.keyboardOnOpen = it }
     }
 }
 

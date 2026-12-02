@@ -43,6 +43,7 @@ class CoreExtension(private val runtime: GeckoRuntime) {
             privacy?.let { send(it) }
             selection?.let { send(it) }
             uiScale?.let { send(it) }
+            cookies?.let { send(it) }
             Log.i(TAG, "private routing live")
             whenRoutingReady.toList().also { whenRoutingReady.clear() }.forEach { it() }
         }
@@ -78,6 +79,13 @@ class CoreExtension(private val runtime: GeckoRuntime) {
 
     private var selection: JSONObject? = null
     private var uiScale: JSONObject? = null
+    private var cookies: JSONObject? = null
+
+    /** How cookie banners are answered: "reject" (essential only), "accept" or "off" (cookies.js reads it). */
+    fun setCookieMode(mode: String) {
+        cookies = JSONObject().put("type", "cookies").put("mode", mode)
+        cookies?.let { send(it) }
+    }
 
     /** Psi's size setting, for what the built-in extension draws itself (reader view, the translate card). */
     fun setUiScale(scale: Float) {

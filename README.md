@@ -13,6 +13,8 @@ Psi keeps normal browsing quick and clean, and keeps private browsing properly s
 - Themes, with an icon that follows your phone's themed icons.
 - Tab overview with drag to reorder, pull down to reload, find in page and reader view.
 - Opens links in the apps that own them (asks first by default).
+- Answers cookie banners for you: essential cookies only (default), accept all, or leave them to you.
+- Can open straight to the keyboard when you open Psi.
 
 **Private tabs**
 - A separate space with its own cookies and storage, sealed and locked with your fingerprint or PIN.

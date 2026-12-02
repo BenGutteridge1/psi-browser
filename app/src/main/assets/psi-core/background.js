@@ -121,6 +121,7 @@ nativePort.onMessage.addListener((m) => {
     nativePort.postMessage({ type: "log", text: "tor port set to " + torPort });
   }
   if (m && m.type === "selection") setSelection(m.color);
+  if (m && m.type === "cookies" && ["reject", "accept", "off"].includes(m.mode)) browser.storage.local.set({ cookieMode: m.mode }).catch(() => {});
   if (m && m.type === "uiScale" && m.scale > 0.5 && m.scale < 2) browser.storage.local.set({ uiScale: m.scale }).catch(() => {});
   if (m && m.type === "privacy") {
     privateMode = m.mode === "dns" ? "dns" : "tor";

@@ -29,6 +29,7 @@ class Settings(context: Context) {
     var ntStats by pref("ntStats", true)
     var ntThemeBackground by pref("ntThemeBackground", true)
     var ntKeyboard by pref("ntKeyboard", false)
+    var keyboardOnOpen by pref("keyboardOnOpen", false)        // opening Psi from its icon: straight to typing
 
     // Private tabs
     var privateRoute by pref("privateRoute", "tor")              // "tor" or "dns"
@@ -55,6 +56,7 @@ class Settings(context: Context) {
     // Search and privacy
     var searchSuggestions by pref("searchSuggestions", false)                   // off: typing never leaves the phone
     var strictTracking by pref("strictTracking", true)
+    var cookieBanners by pref("cookieBanners", "reject")   // "reject" (essential only), "accept" or "off"
 
     var searchEngine by pref("searchEngine", 0)
     var trackersBlocked by pref("trackersBlocked", 0L)

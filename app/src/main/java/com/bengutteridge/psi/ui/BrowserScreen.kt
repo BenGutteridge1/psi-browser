@@ -132,7 +132,7 @@ fun BrowserScreen(b: Browser, geckoView: GeckoView) {
             if (!b.fullscreen) ProgressLine(tab?.progress ?: 1f, Modifier.windowInsetsPadding(WindowInsets.statusBars))
             if (!b.fullscreen && tab?.isNewTab == false) PullIndicator(b)
 
-            val showBar = !b.fullscreen && !b.findOpen && b.overlay != Overlay.TABS && b.overlay != Overlay.SETTINGS && b.overlay != Overlay.ADDRESS
+            val showBar = !b.fullscreen && !b.findOpen && b.overlay != Overlay.TABS && !(b.overlay == Overlay.TAB_ACTIONS && b.actionsFrom == Overlay.TABS) && b.overlay != Overlay.SETTINGS && b.overlay != Overlay.ADDRESS
             // Notes that float above the dock: toasts, undo, Add to Psi.
             if (showBar) Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .then(if (typing) Modifier.imePadding().padding(bottom = m.height + BarLift + 10.dp) else Modifier.padding(bottom = barTop + 10.dp)),
@@ -241,8 +241,10 @@ private fun Prewarm(b: Browser, m: com.bengutteridge.psi.core.BarMetrics) {
 private fun OverlayHost(b: Browser, m: com.bengutteridge.psi.core.BarMetrics, overlay: Overlay) {
     val ctx = LocalContext.current
             // Overlays cross-fade their backdrops; each one's own parts slide or grow (sheetMotion/screenMotion).
+            // The tab overview's ⋯ menu opens over the overview, which stays on screen beneath it.
+            val overTabs = overlay == Overlay.TAB_ACTIONS && b.actionsFrom == Overlay.TABS
             androidx.compose.animation.AnimatedContent(
-                targetState = overlay,
+                targetState = if (overTabs) Overlay.TABS else overlay,
                 transitionSpec = {
                     (androidx.compose.animation.fadeIn(phiIn(220)) togetherWith androidx.compose.animation.fadeOut(phiOut(170)))
                         .using(androidx.compose.animation.SizeTransform(clip = false))
@@ -267,6 +269,10 @@ private fun OverlayHost(b: Browser, m: com.bengutteridge.psi.core.BarMetrics, ov
                         Overlay.NONE -> Box(Modifier.fillMaxSize())
                     }
                 }
+            }
+            androidx.compose.animation.AnimatedVisibility(visible = overTabs,
+                enter = androidx.compose.animation.fadeIn(phiIn(220)), exit = androidx.compose.animation.fadeOut(phiOut(170))) {
+                CompositionLocalProvider(LocalOverlayScope provides this) { ActionMenu(b, tabActions(b), back = Overlay.TABS) }
             }
 }
 

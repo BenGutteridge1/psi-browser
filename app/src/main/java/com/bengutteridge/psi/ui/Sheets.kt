@@ -1,5 +1,6 @@
 package com.bengutteridge.psi.ui
 
+import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.layout.onSizeChanged
@@ -75,7 +76,7 @@ import com.bengutteridge.psi.tabs.Tab
 
 /** A sheet that floats above the bottom edge, closed by tapping outside or Android back. */
 @Composable
-fun FloatingSheet(b: Browser, tag: String, content: @Composable () -> Unit) {
+fun FloatingSheet(b: Browser, tag: String, lift: Dp = 0.dp, content: @Composable () -> Unit) {
     val c = LocalPsi.current
     // Pull down to dismiss: on the handle or any part that doesn't scroll, and on a list once it's at its top.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -116,8 +117,8 @@ fun FloatingSheet(b: Browser, tag: String, content: @Composable () -> Unit) {
         // With the dock showing, the sheet rests just above it and lines up with its edges.
         val dock = LocalDock.current
         Column(Modifier.align(Alignment.BottomCenter).sheetMotion()
-            .then(if (dock > 0.dp) Modifier.padding(start = 10.dp, end = 10.dp, bottom = dock + 8.dp) else
-                Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 8.dp, vertical = 10.dp))
+            .then(if (dock > 0.dp) Modifier.padding(start = 10.dp, end = 10.dp, bottom = dock + 8.dp + lift) else
+                Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp + lift))
             .fillMaxWidth()
             .onSizeChanged { height = it.height.coerceAtLeast(1) }
             .offset { androidx.compose.ui.unit.IntOffset(0, drag.value.toInt().coerceAtLeast(0)) }
@@ -229,7 +230,8 @@ private fun addToHomeScreen(ctx: Context, tab: Tab) {
 /** Small action menus on long press (tabs button, address). */
 @Composable
 fun ActionMenu(b: Browser, items: List<Pair<String, () -> Unit>>, back: Overlay = Overlay.NONE) {
-    FloatingSheet(b, "actionMenu") {
+    // From the tab overview: clear of its bottom bar (tab count, normal/private switch).
+    FloatingSheet(b, "actionMenu", lift = if (back == Overlay.TABS) 22.dp else 0.dp) {
         items.forEach { (label, act) ->
             Box(Modifier.fillMaxWidth().clickable { b.overlay = back; act() }.padding(horizontal = 10.dp, vertical = 13.dp)) {
                 PsiText(label, size = 14.sp)

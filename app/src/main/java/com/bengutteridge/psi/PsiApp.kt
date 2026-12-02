@@ -63,6 +63,7 @@ class PsiApp : Application() {
         MediaHub.init(this)
         core.setPrivacy(if (settings.privateRoute == "dns") "dns" else "tor", settings.privateDirectSites)
         core.setUiScale(com.bengutteridge.psi.core.uiScale(settings.barSize))
+        core.setCookieMode(settings.cookieBanners)
         if (settings.privateRoute == "bridge") tor.setBridge(true)
         tabs = com.bengutteridge.psi.tabs.TabStore(this).also { it.load() }
         history = com.bengutteridge.psi.core.History(this).also { it.load() }

@@ -138,6 +138,8 @@ class MainActivity : androidx.fragment.app.FragmentActivity(), com.bengutteridge
 
     private fun handle(intent: Intent?) {
         intent ?: return
+        // Opened from its icon: straight to typing, if that's set.
+        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) openKeyboardIfSet()
         val data = intent.dataString
         if (intent.action == Intent.ACTION_VIEW && data != null && (data.startsWith("http://") || data.startsWith("https://"))) {
             b.openNew(false, data, fromApp = intent.component == null || intent.getBooleanExtra("fromApp", true))
@@ -239,8 +241,19 @@ class MainActivity : androidx.fragment.app.FragmentActivity(), com.bengutteridge
         runCatching { setPictureInPictureParams(pipParams(auto = pipEligible())) }.onFailure { Log.w(TAG, "pip params failed", it) }
     }
 
+    /** Set when the user leaves Psi themselves (Home, recents), so coming back counts as opening Psi. */
+    private var userLeft = false
+
+    /** "Open the keyboard when Psi opens": the address field, ready to type (not over locked private tabs or a video). */
+    private fun openKeyboardIfSet() {
+        if (!b.settings.keyboardOnOpen || (b.store.inPrivate && b.lock.locked) || b.fullscreen || b.pip) return
+        b.addressPrivate = b.store.inPrivate
+        b.overlay = com.bengutteridge.psi.ui.Overlay.ADDRESS
+    }
+
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        userLeft = true
         // Android 12+ floats the video by itself (auto-enter); older versions need this.
         if (Build.VERSION.SDK_INT < 31 && pipEligible()) enterPip()
     }
@@ -288,6 +301,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity(), com.bengutteridge
 
     override fun onStart() {
         super.onStart()
+        if (userLeft) { userLeft = false; if (!isInPictureInPictureMode) openKeyboardIfSet() }
         b.lock.onAppStarted()
         b.current?.let { b.pool.sessionOf(it) }?.setActive(true)
     }
