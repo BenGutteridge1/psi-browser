@@ -146,7 +146,7 @@
   .ic{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1));flex:none}
   .ic svg{width:calc(21px * var(--u,1));height:calc(21px * var(--u,1));filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
   .ic.play svg{width:calc(24px * var(--u,1));height:calc(24px * var(--u,1))}
-  .row{position:absolute;left:calc(6px * var(--u,1));right:calc(6px * var(--u,1));bottom:calc(13px * var(--u,1));
+  .row{position:absolute;left:calc(6px * var(--u,1));right:calc(6px * var(--u,1));bottom:calc(28px * var(--u,1));
       height:calc(34px * var(--u,1));display:flex;align-items:center;gap:calc(4px * var(--u,1))}
   .time{font-variant-numeric:tabular-nums;padding:0 calc(5px * var(--u,1));white-space:nowrap;
       text-shadow:0 1px 2px rgba(0,0,0,.55);letter-spacing:.01em}
@@ -164,9 +164,10 @@
   .ctr .big svg{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1))}
   /* The seek bar runs the video's whole width, 5 dp up so its thumb is never cut by the edge.
      Progress, buffer and thumb are all white; the thumb carries a dark ring so it reads on its own track. */
-  /* 18 dp in from each side: both ends of the bar stay clear of the screen's edges and
-     gestures, so the start and the end of the video can always be seen and scrubbed to. */
-  .seek{position:absolute;left:calc(18px * var(--u,1));right:calc(18px * var(--u,1));bottom:calc(5px * var(--u,1));
+  /* 18 dp in from each side and 16 dp up: both ends of the bar stay clear of the screen's
+     edges, and the bar stays out of the system's gesture strip at the bottom, so the start
+     and the end of the video can always be seen and scrubbed to in either orientation. */
+  .seek{position:absolute;left:calc(18px * var(--u,1));right:calc(18px * var(--u,1));bottom:calc(16px * var(--u,1));
       height:calc(16px * var(--u,1));display:flex;align-items:flex-end;cursor:pointer}
   .seek .track{position:relative;width:100%;height:calc(2.5px * var(--u,1));background:rgba(255,255,255,.26);
       transition:height .18s cubic-bezier(.22,1,.36,1)}

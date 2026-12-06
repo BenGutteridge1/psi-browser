@@ -203,7 +203,7 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         PsiIconButton(PsiIcons.Pip, "Float video", 46.dp, 24.dp, tint = Color.White) { b.pipHost?.enterPip() }
                         PsiIconButton(PsiIcons.ExitFullscreen, "Leave fullscreen", 46.dp, 24.dp, tint = Color.White) { b.videoCmd("exitFullscreen") }
                     }
-                    Scrubber(v, Modifier.padding(start = 22.dp, end = 22.dp, top = 2.dp, bottom = 10.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
+                    Scrubber(v, Modifier.padding(start = 22.dp, end = 22.dp, top = 2.dp, bottom = 26.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
                 }
             }
         }
