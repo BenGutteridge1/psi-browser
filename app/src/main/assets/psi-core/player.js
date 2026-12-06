@@ -164,7 +164,9 @@
   .ctr .big svg{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1))}
   /* The seek bar runs the video's whole width, 5 dp up so its thumb is never cut by the edge.
      Progress, buffer and thumb are all white; the thumb carries a dark ring so it reads on its own track. */
-  .seek{position:absolute;left:calc(12px * var(--u,1));right:calc(12px * var(--u,1));bottom:calc(5px * var(--u,1));
+  /* 18 dp in from each side: both ends of the bar stay clear of the screen's edges and
+     gestures, so the start and the end of the video can always be seen and scrubbed to. */
+  .seek{position:absolute;left:calc(18px * var(--u,1));right:calc(18px * var(--u,1));bottom:calc(5px * var(--u,1));
       height:calc(16px * var(--u,1));display:flex;align-items:flex-end;cursor:pointer}
   .seek .track{position:relative;width:100%;height:calc(2.5px * var(--u,1));background:rgba(255,255,255,.26);
       transition:height .18s cubic-bezier(.22,1,.36,1)}
@@ -178,7 +180,7 @@
   .seek.drag .track{height:calc(6px * var(--u,1))}
   .seek.drag .knob{width:calc(16px * var(--u,1));height:calc(16px * var(--u,1));
       margin:calc(-8px * var(--u,1)) 0 0 calc(-8px * var(--u,1))}
-  .bub{position:absolute;bottom:calc(100% + 4px);left:0;transform:translateX(-50%);
+  .bub{position:absolute;bottom:calc(100% + 4px);left:0;
       display:none;text-align:center;white-space:nowrap;z-index:2}
   .w.dragging .bub{display:block}
   .bub b{display:block;background:rgba(18,18,20,.92);border-radius:calc(9px * var(--u,1));
@@ -470,9 +472,11 @@
     drag(p) {
       const e = this.el, v = this.v, t = p * (v.duration || 0);
       e.prog.style.width = p * 100 + "%"; e.knob.style.left = p * 100 + "%";
-      e.bub.style.left = p * 100 + "%";
       e.bubT.textContent = fmt(t);
       e.bubC.textContent = this.chapterTitle(t);
+      // Keep the bubble inside the bar, so its text isn't cut at either end of the video.
+      const w = e.seek.clientWidth || 0, half = e.bub.offsetWidth / 2;
+      e.bub.style.left = Math.min(Math.max(p * w, half), Math.max(half, w - half)) + "px";
     }
 
     seekBy(s) {
