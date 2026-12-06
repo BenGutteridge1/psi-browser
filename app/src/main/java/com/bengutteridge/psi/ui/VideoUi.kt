@@ -192,9 +192,9 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         tint = Color.White, modifier = Modifier.testTag("fsPlay")) { b.videoCmd("toggle"); poke++ }
                     SkipButton(true) { b.videoCmd("seekBy") { put("s", 10) } }
                 }
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 22.dp, vertical = 10.dp)) {
-                    Scrubber(v) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                // YouTube's phone layout: one row of icons, then a full-width seek bar just inside the bottom edge.
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                    Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         PsiText("${fmtTime(v.now())} / ${fmtTime(v.d)}", size = 14.sp, color = Color.White, weight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         TextButton("${trimRate(v.rate)}×") { val s = listOf(1.0, 1.25, 1.5, 2.0, 0.75); b.videoCmd("rate") { put("r", s[(s.indexOf(v.rate) + 1) % s.size]) } }
@@ -203,6 +203,7 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         PsiIconButton(PsiIcons.Pip, "Float video", 46.dp, 24.dp, tint = Color.White) { b.pipHost?.enterPip() }
                         PsiIconButton(PsiIcons.ExitFullscreen, "Leave fullscreen", 46.dp, 24.dp, tint = Color.White) { b.videoCmd("exitFullscreen") }
                     }
+                    Scrubber(v, Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 6.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
                 }
             }
         }
@@ -252,15 +253,14 @@ private fun TextButton(label: String, on: Boolean = false, onClick: () -> Unit) 
 }
 
 @Composable
-private fun Scrubber(v: VideoState, seek: (Double) -> Unit) {
-    val c = LocalPsi.current
+private fun Scrubber(v: VideoState, modifier: Modifier = Modifier, seek: (Double) -> Unit) {
     var drag by remember { mutableStateOf<Float?>(null) }
     var width by remember { mutableFloatStateOf(1f) }
     // Redraws ~4×/s from the extrapolated position, so the bar moves smoothly between reports.
     var tick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(v.playing) { while (v.playing) { delay(250); tick++ } }
     val p = drag ?: (if (v.d > 0) (v.now() / v.d).toFloat() else 0f).also { tick }
-    Box(Modifier.fillMaxWidth().height(26.dp).onSizeChanged { width = it.width.toFloat() }
+    Box(modifier.fillMaxWidth().height(26.dp).onSizeChanged { width = it.width.toFloat() }
         .pointerInput(v.d) {
             detectHorizontalDragGestures(
                 onDragStart = { drag = (it.x / width).coerceIn(0f, 1f) },
@@ -272,7 +272,8 @@ private fun Scrubber(v: VideoState, seek: (Double) -> Unit) {
         contentAlignment = Alignment.CenterStart) {
         val thick = if (drag != null) 6.dp else 4.5.dp
         Box(Modifier.fillMaxWidth().height(thick).background(Color.White.copy(alpha = 0.3f), RoundedCornerShape(50)))
-        Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(thick).background(c.hue, RoundedCornerShape(50)))
+        // Progress is white, like the bar: the thumb's dark ring is what makes it stand out.
+        Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)).height(thick).background(Color.White, RoundedCornerShape(50)))
         // Chapter marks: small gaps in the bar where each chapter starts.
         if (v.d > 0) v.chapters.filter { it.first > 0.5 && it.first < v.d - 0.5 }.forEach { (t, _) ->
             Box(Modifier.fillMaxWidth((t / v.d).toFloat()), contentAlignment = Alignment.CenterEnd) {
@@ -287,7 +288,9 @@ private fun Scrubber(v: VideoState, seek: (Double) -> Unit) {
             }
         } }
         Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)), contentAlignment = Alignment.CenterEnd) {
-            Box(Modifier.size(if (drag != null) 20.dp else 16.dp).background(Color.White, CircleShape))
+            val size = if (drag != null) 20.dp else 16.dp
+            Box(Modifier.size(size).background(Color.White, CircleShape)
+                .border(1.5.dp, Color.Black.copy(alpha = 0.55f), CircleShape))
         }
     }
 }

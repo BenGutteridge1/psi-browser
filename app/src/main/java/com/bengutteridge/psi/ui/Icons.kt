@@ -39,6 +39,7 @@ object PsiIcons {
     val Reader = icon("reader", listOf("M5 6h14M5 10h14M5 14h14M5 18h8"))
     val Translate = icon("translate", listOf("M3 6h9M7.5 4v2M5 6c.8 3 2.8 5.2 5.5 6.5M10 6c-.8 3.2-3 5.6-6 7", "M12.5 20l3.8-9 3.7 9M13.8 17h5"), width = 1.7f)
     val Desktop = icon("desktop", listOf("M5 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z", "M8.5 20h7M12 16v4"))
+    val Laptop = icon("laptop", listOf("M6 6.5h12a1.5 1.5 0 0 1 1.5 1.5v7H4.5V8A1.5 1.5 0 0 1 6 6.5z", "M2.5 17.5h19"))
     val Bookmark = icon("bookmark", listOf("M7 4h10v16l-5-3.8L7 20z"))
     val BookmarkOn = icon("bookmarkOn", listOf("M7 4h10v16l-5-3.8L7 20z"), listOf("M7 4h10v16l-5-3.8L7 20z"))
     val Download = icon("download", listOf(c(12f, 12f, 8.5f), "M12 7.5v8M8.8 12.5l3.2 3.2 3.2-3.2"))
@@ -61,9 +62,9 @@ object PsiIcons {
     val Fwd10 = icon("f10", listOf("M18.8 9A7.5 7.5 0 1 0 19.5 13", "M19.5 4.8V9h-4.2"), width = 2.3f)
     /** Lucide settings gear (outline). */
     val Gear = icon("gear", listOf("M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915", c(12f, 12f, 3f)), width = 2.2f)
-    /** Lucide maximize / minimize: rounded corners. */
-    val Fullscreen = icon("full", listOf("M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"))
-    val ExitFullscreen = icon("exitfull", listOf("M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"), width = 2.3f)
+    /** YouTube's fullscreen icon: four sharp filled corners (Material), not Lucide's rounded outline. */
+    val Fullscreen = icon("full", emptyList(), listOf("M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"))
+    val ExitFullscreen = icon("exitfull", emptyList(), listOf("M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"))
     val Sun = icon("sun", listOf(c(12f, 12f, 4f), "M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"))
     val Volume = icon("vol", listOf("M4 9.5h3.5L12 5.5v13l-4.5-4H4z", "M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"))
     val TouchLock = icon("touchlock", listOf("M8.5 11h7a2.5 2.5 0 0 1 2.5 2.5v4a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 17.5v-4A2.5 2.5 0 0 1 8.5 11z", "M9 11V8.5a3 3 0 0 1 6 0V11"), listOf(c(12f, 15.5f, 1f)))

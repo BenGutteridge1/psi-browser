@@ -3,6 +3,10 @@
 // every frame). The overlay lives in a closed shadow root, fixed over the video, and drives
 // the page's own <video> element, so DRM and site streaming keep working.
 //
+// Layout follows YouTube's phone player: one row of plain icons at the bottom, a full-width
+// seek bar just inside the video's bottom edge (all white, with a ringed thumb so it stays
+// visible on its own track), and a big play with the skips in the middle only when paused.
+//
 // Talks to the app over a native port: state goes up (time, playing, size, position),
 // commands come down (play, seek, rate, captions, fit, picture-in-picture layout).
 (() => {
@@ -109,20 +113,21 @@
   }
 
 
-  // ---------- icons (same paths as the designs) ----------
+  // ---------- icons (same paths as the designs; fullscreen is YouTube's) ----------
   const I = {
     play: '<path fill="currentColor" stroke="none" d="M8 5.2v13.6c0 .8.9 1.3 1.6.8l10-6.8c.6-.4.6-1.2 0-1.6l-10-6.8C8.9 3.9 8 4.4 8 5.2z"/>',
     pause: '<rect fill="currentColor" stroke="none" x="6" y="5" width="4.2" height="14" rx="1.3"/><rect fill="currentColor" stroke="none" x="13.8" y="5" width="4.2" height="14" rx="1.3"/>',
     b10: '<path d="M5.2 9A7.5 7.5 0 1 1 4.5 13"/><path d="M4.5 4.8V9h4.2"/><text x="12.4" y="15.6" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif">10</text>',
     f10: '<path d="M18.8 9A7.5 7.5 0 1 0 19.5 13"/><path d="M19.5 4.8V9h-4.2"/><text x="11.6" y="15.6" font-size="7" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif">10</text>',
+    cc: '<rect x="2.6" y="5" width="18.8" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.9"/><text x="12" y="15.4" font-size="7" font-weight="800" text-anchor="middle" fill="currentColor" stroke="none" font-family="sans-serif">CC</text>',
     gear: '<path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/>',
     pip: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><rect x="12" y="11.5" width="6.5" height="5" rx="1" fill="currentColor" stroke="none"/>',
-    full: '<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
-    layers: '<path d="M12 4l8.5 4.5L12 13 3.5 8.5z"/><path d="M3.5 12.5L12 17l8.5-4.5"/>',
+    // YouTube's fullscreen icon: sharp filled corners, not the rounded outline Psi used before.
+    full: '<path fill="currentColor" stroke="none" d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/>',
   };
   // Sizes are in design units (calc(n * --u)): the design draws its phone 286 px wide, and --u scales that
   // to this screen (and down for small embedded videos), so controls keep the design's proportions.
-  const svg = (k, size = 20) => `<svg viewBox="0 0 24 24" style="width:calc(${size}px * var(--u,1));height:calc(${size}px * var(--u,1))" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
+  const svg = (k, size = 20) => `<svg viewBox="0 0 24 24" style="width:calc(${size}px * var(--u,1));height:calc(${size}px * var(--u,1))" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[k]}</svg>`;
   const fmt = (s) => {
     if (!isFinite(s) || s < 0) return "–:––";
     s = Math.floor(s);
@@ -132,36 +137,68 @@
 
   const CSS = `
   :host{all:initial;position:fixed;z-index:2147483646;contain:strict;touch-action:none;-webkit-tap-highlight-color:transparent}
-  .w{position:absolute;inset:0;font:700 calc(13px * var(--u,1))/1 system-ui,-apple-system,Roboto,sans-serif;color:#fff;user-select:none}
+  .w{position:absolute;inset:0;font:600 calc(13px * var(--u,1))/1 system-ui,-apple-system,Roboto,sans-serif;color:#fff;user-select:none}
   .pc{position:absolute;inset:0;opacity:0;transition:opacity .22s cubic-bezier(.22,1,.36,1);
-      background:linear-gradient(180deg,rgba(0,0,0,.30),transparent 30%,transparent 55%,rgba(0,0,0,.66));pointer-events:none}
+      background:linear-gradient(180deg,transparent 45%,rgba(0,0,0,.7));pointer-events:none}
   .w.show .pc{opacity:1;pointer-events:auto}
-  button{all:unset;cursor:pointer;display:grid;place-items:center;color:#fff;border-radius:50%;width:calc(44px * var(--u,1));height:calc(44px * var(--u,1));
-      filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+  button{all:unset;cursor:pointer;display:grid;place-items:center;color:#fff;box-sizing:border-box}
   button:focus-visible{outline:2px solid #8ec5ff}
-  .mid{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);display:flex;justify-content:center;align-items:center;gap:calc(34px * var(--u,1))}
-  .big{width:calc(64px * var(--u,1));height:calc(64px * var(--u,1))}
-  .bot{position:absolute;left:calc(12px * var(--u,1));right:calc(6px * var(--u,1));bottom:calc(4px * var(--u,1));display:flex;align-items:center;gap:0}
-  .time{font-variant-numeric:tabular-nums;padding-right:calc(5px * var(--u,1));text-shadow:0 1px 2px rgba(0,0,0,.5)}
-  .dur{opacity:.75;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .ic{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1));flex:none}
+  .ic svg{width:calc(21px * var(--u,1));height:calc(21px * var(--u,1));filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+  .ic.play svg{width:calc(24px * var(--u,1));height:calc(24px * var(--u,1))}
+  .row{position:absolute;left:calc(6px * var(--u,1));right:calc(6px * var(--u,1));bottom:calc(13px * var(--u,1));
+      height:calc(34px * var(--u,1));display:flex;align-items:center;gap:calc(4px * var(--u,1))}
+  .time{font-variant-numeric:tabular-nums;padding:0 calc(5px * var(--u,1));white-space:nowrap;
+      text-shadow:0 1px 2px rgba(0,0,0,.55);letter-spacing:.01em}
+  .time b{font-weight:600}
+  .time span{font-weight:500;opacity:.62}
   .sp{flex:1}
-  .txt{width:auto;padding:0 calc(8px * var(--u,1));border-radius:calc(8px * var(--u,1));height:calc(36px * var(--u,1));font:800 calc(14px * var(--u,1))/1 system-ui,sans-serif}
-  .cc[aria-pressed="true"]{color:#8ec5ff}
-  .scrub{position:absolute;left:calc(14px * var(--u,1));right:calc(14px * var(--u,1));bottom:calc(48px * var(--u,1));height:calc(24px * var(--u,1));display:flex;align-items:center}
-  .track{position:relative;flex:1;height:calc(4.5px * var(--u,1));border-radius:99px;background:rgba(255,255,255,.3)}
-  .buf{position:absolute;inset:0 auto 0 0;background:rgba(255,255,255,.45);border-radius:99px}
-  .prog{position:absolute;inset:0 auto 0 0;background:var(--acc,#4aa3d6);border-radius:99px}
-  .knob{position:absolute;top:50%;width:calc(16px * var(--u,1));height:calc(16px * var(--u,1));margin:calc(-8px * var(--u,1)) 0 0 calc(-8px * var(--u,1));border-radius:50%;background:#fff;
-        box-shadow:0 1px 3px rgba(0,0,0,.4);transform:scale(.9);transition:transform .15s}
-  .scrub.drag .knob{transform:scale(1.3)}
-  .tick{position:absolute;top:0;bottom:0;width:calc(3px * var(--u,1));margin-left:calc(-1.5px * var(--u,1));background:rgba(0,0,0,.55);z-index:1}
-  .scrub.drag .track{height:calc(6px * var(--u,1))}
-  .hint{position:absolute;top:50%;padding:calc(9px * var(--u,1)) calc(14px * var(--u,1));border-radius:calc(18px * var(--u,1));background:#1a1a1c;transform:translate(-50%,-50%) scale(.85);opacity:0;
-        transition:opacity .18s, transform .25s cubic-bezier(.22,1,.36,1);pointer-events:none;font-size:calc(15px * var(--u,1))}
+  .cc[aria-pressed="true"]{color:var(--acc,#8ec5ff)}
+  .ctr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:calc(40px * var(--u,1));
+      opacity:0;transition:opacity .2s;pointer-events:none}
+  .w.show.paused .ctr{opacity:1;pointer-events:auto}
+  .ctr .sk{width:calc(48px * var(--u,1));height:calc(48px * var(--u,1));opacity:.92}
+  .ctr .sk svg{width:calc(28px * var(--u,1));height:calc(28px * var(--u,1));filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+  .ctr .big{width:calc(74px * var(--u,1));height:calc(74px * var(--u,1));border-radius:50%;background:rgba(0,0,0,.42);
+      box-shadow:0 2px 10px rgba(0,0,0,.3)}
+  .ctr .big svg{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1))}
+  /* The seek bar runs the video's whole width, 5 dp up so its thumb is never cut by the edge.
+     Progress, buffer and thumb are all white; the thumb carries a dark ring so it reads on its own track. */
+  .seek{position:absolute;left:0;right:0;bottom:calc(5px * var(--u,1));height:calc(16px * var(--u,1));
+      display:flex;align-items:flex-end;cursor:pointer}
+  .seek .track{position:relative;width:100%;height:calc(2.5px * var(--u,1));background:rgba(255,255,255,.26);
+      transition:height .18s cubic-bezier(.22,1,.36,1)}
+  .seek .buf{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.42)}
+  .seek .prog{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff}
+  .seek .knob{position:absolute;top:50%;left:0;width:calc(10px * var(--u,1));height:calc(10px * var(--u,1));
+      margin:calc(-5px * var(--u,1)) 0 0 calc(-5px * var(--u,1));border-radius:50%;background:#fff;
+      box-shadow:0 0 0 calc(1.5px * var(--u,1)) rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.45)}
+  .seek .tick{position:absolute;top:0;bottom:0;width:calc(2px * var(--u,1));margin-left:calc(-1px * var(--u,1));
+      background:rgba(0,0,0,.6);z-index:1}
+  .seek.drag .track{height:calc(6px * var(--u,1))}
+  .seek.drag .knob{width:calc(16px * var(--u,1));height:calc(16px * var(--u,1));
+      margin:calc(-8px * var(--u,1)) 0 0 calc(-8px * var(--u,1))}
+  .bub{position:absolute;bottom:calc(20px * var(--u,1));left:0;transform:translateX(-50%);
+      display:none;text-align:center;white-space:nowrap;z-index:2}
+  .w.dragging .bub{display:block}
+  .bub b{display:block;background:rgba(18,18,20,.92);border-radius:calc(9px * var(--u,1));
+      padding:calc(6px * var(--u,1)) calc(10px * var(--u,1));font-size:calc(13px * var(--u,1));
+      font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+  .bub span{display:block;margin-top:calc(3px * var(--u,1));font-size:calc(9.5px * var(--u,1));
+      color:rgba(255,255,255,.75);text-shadow:0 1px 2px rgba(0,0,0,.6);max-width:calc(170px * var(--u,1));
+      overflow:hidden;text-overflow:ellipsis}
+  .hint{position:absolute;top:50%;padding:calc(8px * var(--u,1)) calc(13px * var(--u,1));
+      border-radius:calc(18px * var(--u,1));background:rgba(18,18,20,.85);transform:translate(-50%,-50%) scale(.85);
+      opacity:0;transition:opacity .18s, transform .25s cubic-bezier(.22,1,.36,1);pointer-events:none;
+      font-size:calc(13px * var(--u,1));white-space:nowrap}
   .hint.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  .fast{position:absolute;top:calc(12px * var(--u,1));left:50%;transform:translateX(-50%);padding:calc(7px * var(--u,1)) calc(13px * var(--u,1));border-radius:calc(16px * var(--u,1));background:#1a1a1c;font-size:calc(14px * var(--u,1));opacity:0;transition:opacity .15s}
+  .fast{position:absolute;left:calc(10px * var(--u,1));top:calc(10px * var(--u,1));display:flex;align-items:center;
+      gap:calc(4px * var(--u,1));padding:calc(6px * var(--u,1)) calc(9px * var(--u,1));
+      border-radius:calc(9px * var(--u,1));background:rgba(18,18,20,.85);font-size:calc(10.5px * var(--u,1));
+      opacity:0;transition:opacity .15s}
   .fast.on{opacity:1}
-  @media (prefers-reduced-motion:reduce){.pc,.hint,.fast,.knob{transition:none}}
+  .fast svg{width:calc(11px * var(--u,1));height:calc(11px * var(--u,1))}
+  @media (prefers-reduced-motion:reduce){.pc,.hint,.fast,.seek .track{transition:none}}
   `;
 
 
@@ -198,20 +235,22 @@
       this.root = this.host.attachShadow({ mode: "closed" });
       this.root.innerHTML = `<style>${CSS}</style>
       <div class="w"><div class="pc">
-        <div class="mid"><button class="back" aria-label="Back 10 seconds">${svg("b10", 32)}</button>
-          <button class="big play" aria-label="Play">${svg("play", 46)}</button>
-          <button class="fwd" aria-label="Forward 10 seconds">${svg("f10", 32)}</button></div>
-        <div class="scrub"><div class="track"><div class="buf"></div><div class="prog"></div><div class="knob"></div></div></div>
-        <div class="bot"><span class="time">0:00</span><span class="dur">/ –:––</span><span class="sp"></span>
-          <button class="txt rate" aria-label="Playback speed">1×</button>
-          <button class="txt cc" aria-label="Subtitles" aria-pressed="false">CC</button>
-          <button class="gear" aria-label="Video settings">${svg("gear", 23)}</button>
-          <button class="pip" aria-label="Float video">${svg("pip", 23)}</button>
-          <button class="fs" aria-label="Fullscreen">${svg("full", 23)}</button></div>
-      </div><div class="hint"></div><div class="fast">2× ▶▶</div></div>`;
+        <div class="ctr"><button class="sk back" aria-label="Back 10 seconds">${svg("b10", 28)}</button>
+          <button class="big play" aria-label="Play">${svg("play", 30)}</button>
+          <button class="sk fwd" aria-label="Forward 10 seconds">${svg("f10", 28)}</button></div>
+        <div class="row"><button class="ic play" aria-label="Play">${svg("play", 24)}</button>
+          <span class="time"><b class="t">0:00</b><span class="d"> / –:––</span></span><span class="sp"></span>
+          <button class="ic cc" aria-label="Subtitles" aria-pressed="false" style="display:none">${svg("cc", 21)}</button>
+          <button class="ic gear" aria-label="Video settings">${svg("gear", 21)}</button>
+          <button class="ic pip" aria-label="Float video">${svg("pip", 21)}</button>
+          <button class="ic fs" aria-label="Fullscreen">${svg("full", 21)}</button></div>
+        <div class="seek"><div class="track"><div class="buf"></div><div class="prog"></div><div class="knob"></div></div></div>
+        <div class="bub"><b></b><span></span></div>
+      </div><div class="hint"></div><div class="fast">2× ${svg("play", 11)}${svg("play", 11)}</div></div>`;
       const $ = (s) => this.root.querySelector(s);
-      this.el = { w: $(".w"), play: $(".play"), time: $(".time"), dur: $(".dur"), buf: $(".buf"), prog: $(".prog"),
-        knob: $(".knob"), scrub: $(".scrub"), rate: $(".rate"), cc: $(".cc"), hint: $(".hint"), fast: $(".fast") };
+      this.el = { w: $(".w"), big: $(".big"), play: $(".row .play"), t: $(".t"), d: $(".d"),
+        buf: $(".buf"), prog: $(".prog"), knob: $(".knob"), track: $(".track"), seek: $(".seek"),
+        cc: $(".cc"), hint: $(".hint"), fast: $(".fast"), bub: $(".bub"), bubT: $(".bub b"), bubC: $(".bub span") };
       (document.body || document.documentElement).appendChild(this.host);
 
       this.bind();
@@ -221,7 +260,12 @@
       this.listeners = [];
       const on = (t, ev, fn, o) => { t.addEventListener(ev, fn, o); this.listeners.push(() => t.removeEventListener(ev, fn, o)); };
       for (const ev of ["play", "pause", "ended", "ratechange", "durationchange", "progress", "loadedmetadata", "seeked", "volumechange"]) {
-        on(v, ev, () => { if (ev === "play") active = this; if (ev === "pause") this.pausedAt = performance.now(); this.render(); this.report(true); if (ev === "play") this.autoHide(); });
+        on(v, ev, () => {
+          if (ev === "play") active = this;
+          if (ev === "pause") this.pausedAt = performance.now();
+          this.render(); this.report(true);
+          if (ev === "play") this.autoHide();
+        });
       }
       on(v, "timeupdate", () => { this.render(); this.report(false); });
       on(window, "scroll", () => schedule(() => this.place()), { passive: true, capture: true });
@@ -283,23 +327,24 @@
       const v = this.v, e = this.el;
       if (this.lastPaused !== v.paused) {
         this.lastPaused = v.paused;
-        e.play.innerHTML = svg(v.paused ? "play" : "pause", 46);
-        e.play.setAttribute("aria-label", v.paused ? "Play" : "Pause");
+        e.w.classList.toggle("paused", v.paused);
+        const icon = v.paused ? "play" : "pause", label = v.paused ? "Play" : "Pause";
+        e.big.innerHTML = svg(icon, 30); e.big.setAttribute("aria-label", label);
+        e.play.innerHTML = svg(icon, 24); e.play.setAttribute("aria-label", label);
       }
       if (!this.dragging) {
-        e.time.textContent = fmt(v.currentTime);
+        e.t.textContent = fmt(v.currentTime);
         const p = v.duration ? v.currentTime / v.duration : 0;
         e.prog.style.width = p * 100 + "%"; e.knob.style.left = p * 100 + "%";
       }
-      e.dur.textContent = "/ " + fmt(v.duration);
+      e.d.textContent = " / " + fmt(v.duration);
       let b = 0;
       try { for (let i = 0; i < v.buffered.length; i++) if (v.buffered.start(i) <= v.currentTime) b = v.buffered.end(i); } catch (_) {}
       e.buf.style.width = (v.duration ? (b / v.duration) * 100 : 0) + "%";
-      e.rate.textContent = (Math.round(v.playbackRate * 100) / 100) + "×";
       const tracks = subs(v);
       e.cc.style.display = tracks.length ? "" : "none";
-      this.drawChapters();
       e.cc.setAttribute("aria-pressed", String(tracks.some((t) => t.mode === "showing")));
+      this.drawChapters();
     }
 
     drawChapters() {
@@ -308,11 +353,15 @@
       const key = marks.map((c) => c.t).join(",") + "|" + d;
       if (key === this.chapterKey) return;
       this.chapterKey = key;
-      const track = this.root.querySelector(".track");
-      track.querySelectorAll(".tick").forEach((x) => x.remove());
+      this.el.track.querySelectorAll(".tick").forEach((x) => x.remove());
       for (const c of marks) {
-        const i = document.createElement("i"); i.className = "tick"; i.style.left = (c.t / d) * 100 + "%"; track.appendChild(i);
+        const i = document.createElement("i"); i.className = "tick"; i.style.left = (c.t / d) * 100 + "%"; this.el.track.appendChild(i);
       }
+    }
+
+    /** The chapter a time falls in, for the bubble while dragging. */
+    chapterTitle(t) {
+      return chapters(this.v).reduce((name, c) => (c.t <= t + 0.25 ? c.title : name), "");
     }
 
     show(on) {
@@ -335,10 +384,10 @@
     bind() {
       const r = this.root, v = this.v;
       const click = (sel, fn) => r.querySelector(sel).addEventListener("click", (e) => { e.stopPropagation(); fn(e); this.autoHide(); });
-      click(".play", () => (v.paused ? v.play() : v.pause()));
+      click(".row .play", () => (v.paused ? v.play() : v.pause()));
+      click(".big", () => (v.paused ? v.play() : v.pause()));
       click(".back", () => this.seekBy(-10));
       click(".fwd", () => this.seekBy(10));
-      click(".rate", () => { const s = [1, 1.25, 1.5, 2, 0.75]; v.playbackRate = s[(s.indexOf(v.playbackRate) + 1) % s.length]; });
       click(".cc", () => this.toggleCaptions());
       click(".gear", () => post({ type: "openSettings", id: this.id }));
       click(".pip", () => {
@@ -361,16 +410,17 @@
       click(".fs", () => this.fullscreen());
 
       // Scrubbing
-      const sc = this.el.scrub;
+      const sc = this.el.seek;
       const at = (e) => { const t = sc.querySelector(".track").getBoundingClientRect(); return Math.min(1, Math.max(0, (e.clientX - t.left) / t.width)); };
       sc.addEventListener("pointerdown", (e) => {
         e.stopPropagation(); sc.setPointerCapture(e.pointerId); this.dragging = true; sc.classList.add("drag");
+        this.el.w.classList.add("dragging");
         this.drag(at(e));
       });
       sc.addEventListener("pointermove", (e) => { if (this.dragging) this.drag(at(e)); });
       const end = (e) => {
         if (!this.dragging) return;
-        this.dragging = false; sc.classList.remove("drag");
+        this.dragging = false; sc.classList.remove("drag"); this.el.w.classList.remove("dragging");
         if (v.duration) v.currentTime = at(e) * v.duration;
         this.autoHide();
       };
@@ -380,7 +430,7 @@
       const w = this.el.w;
       let down = null, holdT = 0, holding = false, lastTap = 0, tapT = 0;
       w.addEventListener("pointerdown", (e) => {
-        if (e.target.closest && e.target.closest("button,.scrub")) return;
+        if (e.target.closest && e.target.closest("button,.seek")) return;
         down = { x: e.clientX, y: e.clientY, t: e.timeStamp };
         holdT = setTimeout(() => {
           holding = true; this.savedRate = v.playbackRate; v.playbackRate = 2;
@@ -418,9 +468,11 @@
     }
 
     drag(p) {
-      const e = this.el;
+      const e = this.el, v = this.v, t = p * (v.duration || 0);
       e.prog.style.width = p * 100 + "%"; e.knob.style.left = p * 100 + "%";
-      e.time.textContent = fmt(p * (this.v.duration || 0));
+      e.bub.style.left = p * 100 + "%";
+      e.bubT.textContent = fmt(t);
+      e.bubC.textContent = this.chapterTitle(t);
     }
 
     seekBy(s) {
@@ -481,6 +533,7 @@
       }
       this.pipSaved = saved; this.pip = true; this.place();
     }
+
     pipOff() {
       // Sites also react to the window growing back (YouTube pauses): keep ignoring them a moment longer.
       if (this.pip) setTimeout(() => { if (!this.pip) globalThis.psiFloatGuard?.(false); }, 1500);
