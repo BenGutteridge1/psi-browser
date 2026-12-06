@@ -41,9 +41,6 @@ import com.bengutteridge.psi.engine.TrackerKinds
 import com.bengutteridge.psi.engine.askFor
 import org.mozilla.geckoview.GeckoSession
 
-private val Good = Color(0xFF5FD08A)
-private val Seen = Color(0xFFF0B54A)
-
 /** Design screen 07: what someone watching your network can see for this site, and its settings. */
 @Composable
 fun ShieldSheet(b: Browser) {
@@ -83,20 +80,20 @@ fun ShieldSheet(b: Browser) {
             Spacer(Modifier.height(6.dp))
             val hidden = "Hidden"; val visible = "Visible"
             if (viaTor) {
-                Info(PsiIcons.Onion, "Route", if (route == "bridge") "Tor through a bridge: your network can't tell it's Tor" else "Tor: your network sees a connection to Tor, nothing more", hidden, Good)
-                Info(PsiIcons.Search, "Address lookup", "Done by Tor's exit, not your network", hidden, Good)
-                Info(PsiIcons.Globe, "Site name", "Inside Tor's encryption", hidden, Good)
+                Info(PsiIcons.Onion, "Route", if (route == "bridge") "Tor through a bridge: your network can't tell it's Tor" else "Tor: your network sees a connection to Tor, nothing more", hidden, c.good)
+                Info(PsiIcons.Search, "Address lookup", "Done by Tor's exit, not your network", hidden, c.good)
+                Info(PsiIcons.Globe, "Site name", "Inside Tor's encryption", hidden, c.good)
             } else if (local(tab.host)) {
-                Info(PsiIcons.Globe, "This phone or your home network", "Local addresses never go out to the internet", hidden, Good)
+                Info(PsiIcons.Globe, "This phone or your home network", "Local addresses never go out to the internet", hidden, c.good)
             } else {
-                Info(PsiIcons.Search, "Address lookup", "Encrypted DNS (DoH)", hidden, Good)
+                Info(PsiIcons.Search, "Address lookup", "Encrypted DNS (DoH)", hidden, c.good)
                 when {
-                    ech == true -> Info(PsiIcons.Globe, "Site name", "Encrypted Client Hello (ECH)", hidden, Good)
-                    ech == false -> Info(PsiIcons.Globe, "Site name", "This site doesn't support ECH", visible, Seen)
-                    checked -> Info(PsiIcons.Globe, "Site name", "Couldn't check this site", visible, Seen)
+                    ech == true -> Info(PsiIcons.Globe, "Site name", "Encrypted Client Hello (ECH)", hidden, c.good)
+                    ech == false -> Info(PsiIcons.Globe, "Site name", "This site doesn't support ECH", visible, c.warn)
+                    checked -> Info(PsiIcons.Globe, "Site name", "Couldn't check this site", visible, c.warn)
                     else -> Info(PsiIcons.Globe, "Site name", "Checking…", "", c.ink2)
                 }
-                Info(PsiIcons.Lock, "Pages and what you type", if (tab.secure) "Encrypted (HTTPS)" else "Not encrypted", if (tab.secure) hidden else visible, if (tab.secure) Good else c.warn)
+                Info(PsiIcons.Lock, "Pages and what you type", if (tab.secure) "Encrypted (HTTPS)" else "Not encrypted", if (tab.secure) hidden else visible, if (tab.secure) c.good else c.warn)
             }
             val on = b.trackingOn(tab)
             Info(PsiIcons.Shield, "Trackers", if (!on) "Blocking is off for this site" else if (tab.trackersBlocked == 0) "None found on this page" else TrackerKinds.summary(tab.trackerKinds),
@@ -152,9 +149,10 @@ private fun Node(icon: ImageVector, label: String) {
 /** Solid green: hidden from your network. Dashed amber: something on this stretch is visible. */
 @Composable
 private fun RowScope.Line(hidden: Boolean) {
+    val c = LocalPsi.current
     Box(Modifier.weight(1f).height(30.dp).drawBehind {
         val y = size.height / 2
-        drawLine(if (hidden) Good else Seen, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
+        drawLine(if (hidden) c.good else c.warn, Offset(0f, y), Offset(size.width, y), strokeWidth = 2.dp.toPx(),
             pathEffect = if (hidden) null else PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
     })
 }

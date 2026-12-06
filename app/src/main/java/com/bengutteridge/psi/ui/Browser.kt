@@ -20,7 +20,7 @@ import com.bengutteridge.psi.tabs.Tab
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoView
 
-enum class Overlay { NONE, ADDRESS, TABS, MENU, SETTINGS, HISTORY, BOOKMARKS, NAV_HISTORY, NEWTAB_OPTIONS, TAB_ACTIONS, ADDRESS_ACTIONS, VIDEO_SETTINGS, DOWNLOADS, SHIELD, EXTENSIONS, SCAN }
+enum class Overlay { NONE, ADDRESS, TABS, MENU, SETTINGS, HISTORY, BOOKMARKS, NAV_HISTORY, NEWTAB_OPTIONS, TAB_ACTIONS, ADDRESS_ACTIONS, VIDEO_SETTINGS, DOWNLOADS, SHIELD, EXTENSIONS, SCAN, BRIDGE }
 
 /** The browser's state and actions. Lives as long as the process; the activity attaches its views. */
 class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engine.Videos.Events {
@@ -94,6 +94,20 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
     private var blockedSinceSave = 0
 
     val current: Tab? get() = store.current()
+
+    /** The Phi+ tab bridge. Idle until the Send to Mac sheet opens, or until Psi is in front with it switched on. */
+    val bridge by lazy { com.bengutteridge.psi.bridge.TabBridge(app).also { br ->
+        br.onReceive = { tabs ->
+            tabs.forEach { openNew(false, it.url) }
+            if (tabs.isNotEmpty()) say(if (tabs.size == 1) "Opened from your Mac" else "Opened ${tabs.size} tabs from your Mac")
+        }
+    } }
+
+    /** Receives tabs from the Mac while Psi is in front and the bridge is on. */
+    fun bridgeFront(front: Boolean) {
+        if (front && settings.bridgeEnabled && bridge.isPaired) bridge.startReceiving() else bridge.stopReceiving()
+    }
+
 
     fun start() {
         if (!settings.strictTracking) applyTracking()

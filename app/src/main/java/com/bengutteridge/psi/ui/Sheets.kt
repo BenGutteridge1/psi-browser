@@ -30,6 +30,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -116,9 +119,11 @@ fun FloatingSheet(b: Browser, tag: String, lift: Dp = 0.dp, content: @Composable
         .pointerInput(Unit) { detectTapGestures { b.closeOverlay() } }) {
         // With the dock showing, the sheet rests just above it and lines up with its edges.
         val dock = LocalDock.current
+        // A sheet with a text field rises above the keyboard while it's up.
+        val ime = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
         Column(Modifier.align(Alignment.BottomCenter).sheetMotion()
-            .then(if (dock > 0.dp) Modifier.padding(start = 10.dp, end = 10.dp, bottom = dock + 8.dp + lift) else
-                Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp + lift))
+            .then(if (dock > 0.dp) Modifier.padding(start = 10.dp, end = 10.dp, bottom = maxOf(dock + 8.dp + lift, ime + 8.dp)) else
+                Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp + lift))
             .fillMaxWidth()
             .onSizeChanged { height = it.height.coerceAtLeast(1) }
             .offset { androidx.compose.ui.unit.IntOffset(0, drag.value.toInt().coerceAtLeast(0)) }
@@ -156,6 +161,9 @@ fun MenuSheet(b: Browser) {
                 tab?.url?.let { b.history.toggleBookmark(it, tab.title) }
             }
             PsiIconButton(PsiIcons.Share, "Share", 40.dp, 21.dp, enabled = page) { b.share(); b.overlay = Overlay.NONE }
+            // Phi+ tab bridge, beside Share: shown while it's on in Settings. Private tabs stay on the phone.
+            if (b.settings.bridgeEnabled) PsiIconButton(PsiIcons.Laptop, "Send to Mac", 40.dp, 21.dp,
+                enabled = !b.bridge.isPaired || (page && tab?.private != true)) { b.overlay = Overlay.BRIDGE }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.edge))
         if (page) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { b.overlay = Overlay.SHIELD }

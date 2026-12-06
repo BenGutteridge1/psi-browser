@@ -55,6 +55,9 @@ class Settings(context: Context) {
 
     // Search and privacy
     var searchSuggestions by pref("searchSuggestions", false)                   // off: typing never leaves the phone
+
+    // Phi+ tab bridge: off until you turn it on. Nothing listens or searches for a Mac while it is off.
+    var bridgeEnabled by pref("bridgeEnabled", false)
     var strictTracking by pref("strictTracking", true)
     var cookieBanners by pref("cookieBanners", "reject")   // "reject" (essential only), "accept" or "off"
 

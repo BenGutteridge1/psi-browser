@@ -304,6 +304,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity(), com.bengutteridge
         if (userLeft) { userLeft = false; if (!isInPictureInPictureMode) openKeyboardIfSet() }
         b.lock.onAppStarted()
         b.current?.let { b.pool.sessionOf(it) }?.setActive(true)
+        b.bridgeFront(true)
     }
 
     override fun onPause() {
@@ -323,6 +324,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity(), com.bengutteridge
 
     override fun onStop() {
         super.onStop()
+        b.bridgeFront(false)
         b.lock.onAppStopped()
         pipClosing?.let { t -> pipClosing = null; b.videos.cmd(t, "pause"); Log.i(TAG, "pip closed: paused") }
         // A tab playing media stays active; the core extension also keeps it "visible" while sound plays.

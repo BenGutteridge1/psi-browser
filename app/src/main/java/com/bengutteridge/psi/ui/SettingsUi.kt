@@ -143,6 +143,17 @@ fun SettingsScreen(b: Browser) {
                 PsiText("${(b.app as PsiApp).extensions.list.size}", color = c.ink2)
             }
         }
+        Label("Phi+ on your Mac")
+        Group {
+            Toggle("Send tabs to and from Phi+", s.bridgeEnabled) { s.bridgeEnabled = it; b.bridgeFront(it) }
+            if (s.bridgeEnabled) Row(Modifier.fillMaxWidth().clickable { b.overlay = Overlay.BRIDGE }.padding(vertical = 12.dp).testTag("settingsBridge"),
+                verticalAlignment = Alignment.CenterVertically) {
+                PsiText(if (b.bridge.isPaired) "Paired Mac" else "Pair with Phi+", modifier = Modifier.weight(1f))
+                PsiText(if (b.bridge.isPaired) b.bridge.pairedName ?: "" else "", color = c.ink2)
+            }
+            PsiText(if (s.bridgeEnabled) "A laptop button beside Share sends tabs to your Mac. While Psi is open, tabs sent from Phi+ open here. Only on your Wi-Fi, never from private tabs."
+                else "Off: Psi doesn't look for or listen to anything on your network.", size = 11.sp, color = c.ink2, maxLines = 4, modifier = Modifier.padding(bottom = 11.dp))
+        }
         Label("Translate")
         TranslateSettings(b)
         Label("Search")

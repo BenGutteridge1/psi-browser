@@ -262,6 +262,7 @@ private fun OverlayHost(b: Browser, m: com.bengutteridge.psi.core.BarMetrics, ov
                         Overlay.SHIELD -> ShieldSheet(b)
                         Overlay.EXTENSIONS -> ExtensionsSheet(b)
                         Overlay.SCAN -> QrScanner(b)
+                        Overlay.BRIDGE -> BridgeSheet(b)
                         Overlay.NEWTAB_OPTIONS -> NewTabOptionsSheet(b)
                         Overlay.TAB_ACTIONS -> ActionMenu(b, tabActions(b), back = b.actionsFrom)
                         Overlay.ADDRESS_ACTIONS -> ActionMenu(b, addressActions(b, ctx))
