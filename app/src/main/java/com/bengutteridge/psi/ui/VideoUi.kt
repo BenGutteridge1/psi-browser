@@ -193,12 +193,11 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         tint = Color.White, modifier = Modifier.testTag("fsPlay")) { b.videoCmd("toggle"); poke++ }
                     SkipButton(true) { b.videoCmd("seekBy") { put("s", 10) } }
                 }
-                // YouTube's phone layout: the seek bar above one row of icons. The bar is 22 dp in from
-                // the sides and well up from the bottom, clear of the system's gesture strip, so a thumb
-                // can scrub to either end without catching the home gesture.
+                // The row of icons sits above the seek bar, which runs 22 dp in from the sides and a
+                // little up from the bottom, so both ends of the video stay visible and scrubbing there
+                // can't catch the system's home gesture.
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    Scrubber(v, Modifier.padding(start = 22.dp, end = 22.dp, top = 2.dp, bottom = 4.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
-                    Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         PsiText("${fmtTime(v.now())} / ${fmtTime(v.d)}", size = 14.sp, color = Color.White, weight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         TextButton("${trimRate(v.rate)}×") { val s = listOf(1.0, 1.25, 1.5, 2.0, 0.75); b.videoCmd("rate") { put("r", s[(s.indexOf(v.rate) + 1) % s.size]) } }
@@ -207,6 +206,7 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         PsiIconButton(PsiIcons.Pip, "Float video", 46.dp, 24.dp, tint = Color.White) { b.pipHost?.enterPip() }
                         PsiIconButton(PsiIcons.ExitFullscreen, "Leave fullscreen", 46.dp, 24.dp, tint = Color.White) { b.videoCmd("exitFullscreen") }
                     }
+                    Scrubber(v, Modifier.padding(start = 22.dp, end = 22.dp, top = 4.dp, bottom = 14.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
                 }
             }
         }
