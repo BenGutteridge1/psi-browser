@@ -164,8 +164,8 @@
   .ctr .big svg{width:calc(30px * var(--u,1));height:calc(30px * var(--u,1))}
   /* The seek bar runs the video's whole width, 5 dp up so its thumb is never cut by the edge.
      Progress, buffer and thumb are all white; the thumb carries a dark ring so it reads on its own track. */
-  .seek{position:absolute;left:0;right:0;bottom:calc(5px * var(--u,1));height:calc(16px * var(--u,1));
-      display:flex;align-items:flex-end;cursor:pointer}
+  .seek{position:absolute;left:calc(12px * var(--u,1));right:calc(12px * var(--u,1));bottom:calc(5px * var(--u,1));
+      height:calc(16px * var(--u,1));display:flex;align-items:flex-end;cursor:pointer}
   .seek .track{position:relative;width:100%;height:calc(2.5px * var(--u,1));background:rgba(255,255,255,.26);
       transition:height .18s cubic-bezier(.22,1,.36,1)}
   .seek .buf{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.42)}
@@ -178,7 +178,7 @@
   .seek.drag .track{height:calc(6px * var(--u,1))}
   .seek.drag .knob{width:calc(16px * var(--u,1));height:calc(16px * var(--u,1));
       margin:calc(-8px * var(--u,1)) 0 0 calc(-8px * var(--u,1))}
-  .bub{position:absolute;bottom:calc(20px * var(--u,1));left:0;transform:translateX(-50%);
+  .bub{position:absolute;bottom:calc(100% + 4px);left:0;transform:translateX(-50%);
       display:none;text-align:center;white-space:nowrap;z-index:2}
   .w.dragging .bub{display:block}
   .bub b{display:block;background:rgba(18,18,20,.92);border-radius:calc(9px * var(--u,1));
@@ -244,8 +244,8 @@
           <button class="ic gear" aria-label="Video settings">${svg("gear", 21)}</button>
           <button class="ic pip" aria-label="Float video">${svg("pip", 21)}</button>
           <button class="ic fs" aria-label="Fullscreen">${svg("full", 21)}</button></div>
-        <div class="seek"><div class="track"><div class="buf"></div><div class="prog"></div><div class="knob"></div></div></div>
-        <div class="bub"><b></b><span></span></div>
+        <div class="seek"><div class="track"><div class="buf"></div><div class="prog"></div><div class="knob"></div></div>
+          <div class="bub"><b></b><span></span></div></div>
       </div><div class="hint"></div><div class="fast">2× ${svg("play", 11)}${svg("play", 11)}</div></div>`;
       const $ = (s) => this.root.querySelector(s);
       this.el = { w: $(".w"), big: $(".big"), play: $(".row .play"), t: $(".t"), d: $(".d"),
