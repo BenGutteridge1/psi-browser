@@ -34,6 +34,7 @@ Psi keeps normal browsing quick and clean, and keeps private browsing properly s
 - QR code scanner (on the phone, no Google services).
 - Firefox extensions from addons.mozilla.org, including Bitwarden.
 - Works with password apps through Android autofill: fill and save logins and use passkeys with the Bitwarden app, with its fingerprint unlock.
+- Send to Mac: pair once with Phi+ on your Mac and send tabs either way over your Wi-Fi, with no account and nothing leaving your network.
 
 ## Install
 
