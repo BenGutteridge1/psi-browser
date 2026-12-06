@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -43,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -192,9 +192,12 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         tint = Color.White, modifier = Modifier.testTag("fsPlay")) { b.videoCmd("toggle"); poke++ }
                     SkipButton(true) { b.videoCmd("seekBy") { put("s", 10) } }
                 }
-                // YouTube's phone layout: one row of icons, then a full-width seek bar just inside the bottom edge.
+                // YouTube's phone layout: the seek bar above one row of icons. The bar is 22 dp in from
+                // the sides and well up from the bottom, clear of the system's gesture strip, so a thumb
+                // can scrub to either end without catching the home gesture.
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Scrubber(v, Modifier.padding(start = 22.dp, end = 22.dp, top = 2.dp, bottom = 4.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
+                    Row(Modifier.padding(start = 22.dp, end = 8.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         PsiText("${fmtTime(v.now())} / ${fmtTime(v.d)}", size = 14.sp, color = Color.White, weight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         TextButton("${trimRate(v.rate)}×") { val s = listOf(1.0, 1.25, 1.5, 2.0, 0.75); b.videoCmd("rate") { put("r", s[(s.indexOf(v.rate) + 1) % s.size]) } }
@@ -203,7 +206,6 @@ fun FullscreenVideo(b: Browser, v: VideoState) {
                         PsiIconButton(PsiIcons.Pip, "Float video", 46.dp, 24.dp, tint = Color.White) { b.pipHost?.enterPip() }
                         PsiIconButton(PsiIcons.ExitFullscreen, "Leave fullscreen", 46.dp, 24.dp, tint = Color.White) { b.videoCmd("exitFullscreen") }
                     }
-                    Scrubber(v, Modifier.padding(start = 22.dp, end = 22.dp, top = 2.dp, bottom = 26.dp)) { t -> b.videoCmd("seekTo") { put("t", t) }; poke++ }
                 }
             }
         }
@@ -260,7 +262,14 @@ private fun Scrubber(v: VideoState, modifier: Modifier = Modifier, seek: (Double
     var tick by remember { mutableLongStateOf(0L) }
     LaunchedEffect(v.playing) { while (v.playing) { delay(250); tick++ } }
     val p = drag ?: (if (v.d > 0) (v.now() / v.d).toFloat() else 0f).also { tick }
+    val knobR = if (drag != null) 10.dp else 8.dp
+    // The thumb is drawn, not laid out: a zero-width progress box used to squeeze it into a pill at 0%.
     Box(modifier.fillMaxWidth().height(26.dp).onSizeChanged { width = it.width.toFloat() }
+        .drawBehind {
+            val cx = p.coerceIn(0f, 1f) * size.width
+            drawCircle(Color.White, knobR.toPx(), Offset(cx, size.height / 2))
+            drawCircle(Color.Black.copy(alpha = 0.55f), knobR.toPx(), Offset(cx, size.height / 2), style = Stroke(1.5.dp.toPx()))
+        }
         .pointerInput(v.d) {
             detectHorizontalDragGestures(
                 onDragStart = { drag = (it.x / width).coerceIn(0f, 1f) },
@@ -287,11 +296,6 @@ private fun Scrubber(v: VideoState, modifier: Modifier = Modifier, seek: (Double
                     modifier = Modifier.background(Color(0xCC1A1A1C), RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp).testTag("chapterTitle"))
             }
         } }
-        Box(Modifier.fillMaxWidth(p.coerceIn(0f, 1f)), contentAlignment = Alignment.CenterEnd) {
-            val size = if (drag != null) 20.dp else 16.dp
-            Box(Modifier.size(size).background(Color.White, CircleShape)
-                .border(1.5.dp, Color.Black.copy(alpha = 0.55f), CircleShape))
-        }
     }
 }
 
