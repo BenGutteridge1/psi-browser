@@ -8,7 +8,7 @@ Psi keeps normal browsing quick and clean, and keeps private browsing properly s
 
 **Browsing**
 - Firefox's engine with strict tracking protection, Global Privacy Control, and encrypted DNS for normal tabs.
-- A floating or docked toolbar that shrinks as you scroll, and swipe the bar to switch tabs.
+- A floating or docked toolbar that shrinks as you scroll; swipe the bar to switch tabs, or past either end for a new one.
 - Compact, Regular and Large sizes that scale the whole interface.
 - Themes, with an icon that follows your phone's themed icons.
 - Tab overview with drag to reorder, pull down to reload, find in page and reader view.

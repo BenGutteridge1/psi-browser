@@ -70,11 +70,11 @@ class TabStore(context: Context) {
         io.execute { vault.lock() } // after any queued private writes
     }
 
-    fun newTab(private: Boolean, url: String? = null, afterId: String? = null): Tab {
+    fun newTab(private: Boolean, url: String? = null, afterId: String? = null, first: Boolean = false): Tab {
         val tab = Tab(UUID.randomUUID().toString(), private, url)
         tab.stateLoaded = true
         val l = list(private)
-        val at = afterId?.let { id -> l.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }?.plus(1) ?: l.size
+        val at = if (first) 0 else afterId?.let { id -> l.indexOfFirst { it.id == id } }?.takeIf { it >= 0 }?.plus(1) ?: l.size
         l.add(at, tab)
         changed(private)
         return tab

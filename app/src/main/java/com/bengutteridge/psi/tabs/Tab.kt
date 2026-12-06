@@ -30,6 +30,8 @@ class Tab(
     /** Gecko's permission entries for the page shown (tracking protection exception included). */
     var pagePerms by mutableStateOf<List<org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission>>(emptyList())
     var playing by mutableStateOf(false)
+    /** The engine's media session for this tab's page, while it has one (used to stop sound when it closes). */
+    @Transient var media: org.mozilla.geckoview.MediaSession? = null
     var live by mutableStateOf(false)
     var thumbVersion by mutableIntStateOf(0)
     /** The page has an article reader view can show. */

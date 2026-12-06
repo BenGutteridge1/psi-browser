@@ -32,6 +32,8 @@
   }
   function post(m) { const p = connect(); if (p) try { p.postMessage(m); } catch (e) { port = null; } }
 
+  const silenced = new Set(); // elements muted because the tab was closed
+
   function onNative(m) {
     if (!m) return;
     if (m.type === "config") {
@@ -44,6 +46,15 @@
     }
     if (m.type !== "cmd") return;
     if (m.cmd === "frameOn" || m.cmd === "frameOff") { if (window.top === window) frameLayout(m); return; }
+    // The tab is closing: silence this frame completely (Psi's player or not).
+    if (m.cmd === "silence") {
+      for (const el of document.querySelectorAll("video, audio")) {
+        try { el.pause(); if (!el.muted) { el.muted = true; silenced.add(el); } } catch (_) {}
+      }
+      return;
+    }
+    // Brought back with Undo: sound back as it was (still paused).
+    if (m.cmd === "unsilence") { for (const el of silenced) { try { el.muted = false; } catch (_) {} } silenced.clear(); return; }
     const p = (m.id && [...players.values()].find((x) => x.id === m.id)) || active;
     if (p) p.command(m);
   }

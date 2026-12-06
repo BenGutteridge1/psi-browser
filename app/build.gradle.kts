@@ -19,8 +19,8 @@ android {
         applicationId = "com.bengutteridge.psi"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.7.1"
+        versionCode = 7
+        versionName = "0.7.2"
         ndk { abiFilters += listOf("arm64-v8a") }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -34,6 +34,8 @@ android {
         }
     }
     buildTypes {
+        // Debug builds use the same key when it's present, so they install over a release build (keeping its data).
+        debug { if (releaseSigning.exists()) signingConfig = signingConfigs.getByName("release") }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

@@ -50,8 +50,13 @@ class SessionPool(private val app: PsiApp, private val store: TabStore, private 
     }
 
     private val sessions = LinkedHashMap<String, GeckoSession>()
-    var limit = LivePolicy.limitFor((app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).memoryClass)
+    var limit = (app.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).let { am ->
+        val mem = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        maxOf(LivePolicy.limitFor(am.memoryClass), LivePolicy.limitForRam(mem.totalMem))
+    }
     var visibleId: String? = null
+
+    private val requestedAt = HashMap<String, Long>()
 
     fun sessionOf(tab: Tab): GeckoSession? = sessions[tab.id]
 
@@ -165,6 +170,7 @@ class SessionPool(private val app: PsiApp, private val store: TabStore, private 
                 GeckoResult.fromValue(adoptNew(events.onNewWindow(tab, uri)))
             override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny> {
                 val u = request.uri
+                if (com.bengutteridge.psi.BuildConfig.DEBUG) requestedAt[tab.id] = android.os.SystemClock.uptimeMillis()
                 val web = u.startsWith("http:") || u.startsWith("https:") || u.startsWith("about:") ||
                     u.startsWith("data:") || u.startsWith("blob:") || u.startsWith("moz-extension:") || u.startsWith("resource:")
                 // What the user set off: a tap, a redirect from one, or a script running just after one.
@@ -180,6 +186,16 @@ class SessionPool(private val app: PsiApp, private val store: TabStore, private 
             }
         }
         s.progressDelegate = object : GeckoSession.ProgressDelegate {
+            private var startedAt = 0L
+            override fun onPageStart(session: GeckoSession, url: String) {
+                startedAt = android.os.SystemClock.uptimeMillis()
+                requestedAt.remove(tab.id)?.let { if (com.bengutteridge.psi.BuildConfig.DEBUG) Log.i(TAG, "page wait ${startedAt - it} ms before it started arriving: ${url.take(60)}") }
+            }
+            override fun onPageStop(session: GeckoSession, success: Boolean) {
+                if (com.bengutteridge.psi.BuildConfig.DEBUG && startedAt > 0)
+                    Log.i(TAG, "page load ${android.os.SystemClock.uptimeMillis() - startedAt} ms ok=$success private=${tab.private} ${tab.url?.take(60)}")
+                startedAt = 0L
+            }
             override fun onProgressChange(session: GeckoSession, progress: Int) { tab.progress = progress / 100f }
             override fun onSecurityChange(session: GeckoSession, securityInfo: GeckoSession.ProgressDelegate.SecurityInformation) {
                 tab.secure = securityInfo.isSecure
@@ -225,8 +241,10 @@ class SessionPool(private val app: PsiApp, private val store: TabStore, private 
         // Every callback is forwarded by hand: Kotlin's `by` delegation skips Java default methods,
         // which silently dropped the page's title and position on the lock screen.
         s.mediaSessionDelegate = object : MediaSession.Delegate {
-            override fun onActivated(session: GeckoSession, mediaSession: MediaSession) = media.onActivated(session, mediaSession)
-            override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) { tab.playing = false; media.onDeactivated(session, mediaSession) }
+            override fun onActivated(session: GeckoSession, mediaSession: MediaSession) { tab.media = mediaSession; media.onActivated(session, mediaSession) }
+            override fun onDeactivated(session: GeckoSession, mediaSession: MediaSession) {
+                tab.playing = false; if (tab.media === mediaSession) tab.media = null; media.onDeactivated(session, mediaSession)
+            }
             override fun onMetadata(session: GeckoSession, mediaSession: MediaSession, meta: MediaSession.Metadata) = media.onMetadata(session, mediaSession, meta)
             override fun onFeatures(session: GeckoSession, mediaSession: MediaSession, features: Long) = media.onFeatures(session, mediaSession, features)
             override fun onPositionState(session: GeckoSession, mediaSession: MediaSession, state: MediaSession.PositionState) = media.onPositionState(session, mediaSession, state)

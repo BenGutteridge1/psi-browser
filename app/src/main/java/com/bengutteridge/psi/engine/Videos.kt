@@ -168,6 +168,16 @@ class Videos(private val events: Events) {
         }
     }
 
+    /** Every frame of [tab]: pause every video and audio element (the tab is closing). */
+    fun silence(tab: Tab) {
+        ports[tab.id]?.forEach { runCatching { it.postMessage(JSONObject().put("type", "cmd").put("cmd", "silence")) } }
+    }
+
+    /** Undo after [silence]: the sound comes back (playback stays paused). */
+    fun unsilence(tab: Tab) {
+        ports[tab.id]?.forEach { runCatching { it.postMessage(JSONObject().put("type", "cmd").put("cmd", "unsilence")) } }
+    }
+
     /** Pushes fresh settings (site player choice, keep playing) to every frame of [tab]. */
     fun pushConfig(tab: Tab) { ports[tab.id]?.forEach { it.postMessage(events.config(tab)) } }
 

@@ -51,7 +51,12 @@ class TorManager(private val context: Context, private val onReady: (Int) -> Uni
         }
     }
 
+    private var started = false
+
+    /** Starts Tor (once; later calls do nothing). */
     fun start() {
+        if (started) return
+        started = true
         LocalBroadcastManager.getInstance(context)
             .registerReceiver(receiver, IntentFilter(TorService.ACTION_STATUS))
         context.bindService(Intent(context, TorService::class.java), connection, Context.BIND_AUTO_CREATE)

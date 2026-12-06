@@ -52,14 +52,16 @@ class PsiApp : Application() {
             .trustedRecursiveResolverMode(GeckoRuntimeSettings.TRR_MODE_ONLY)
             .trustedRecursiveResolverUri("https://mozilla.cloudflare-dns.com/dns-query")
             .globalPrivacyControlEnabled(true)
-            .consoleOutput(true)
+            .consoleOutput(BuildConfigFlags.DEBUG)   // pages' console messages go to the log only in debug builds
             .remoteDebuggingEnabled(BuildConfigFlags.DEBUG)
             .aboutConfigEnabled(BuildConfigFlags.DEBUG)
             .build()
         runtime = GeckoRuntime.create(this, runtimeSettings)
         core = CoreExtension(runtime)
         tor = TorManager(this) { port -> core.setTorPort(port) }
-        tor.start()
+        // Tor starts a few seconds after the engine: starting both at once held up the first pages for 8-10 s
+        // (a search made straight after opening Psi). Going to the private space starts it at once.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tor.start() }, 5000)
         MediaHub.init(this)
         core.setPrivacy(if (settings.privateRoute == "dns") "dns" else "tor", settings.privateDirectSites)
         core.setUiScale(com.bengutteridge.psi.core.uiScale(settings.barSize))

@@ -247,7 +247,7 @@ fun tabActions(b: Browser) = buildList<Pair<String, () -> Unit>> {
     add("New tab" to { b.openNew(false); back() })
     add("New private tab" to { b.openNew(true); back() })
     b.current?.let { t -> add("Close this tab" to { b.close(t) }) }
-    add("Close all ${if (b.store.inPrivate) "private " else ""}tabs" to { b.closeAll(b.store.inPrivate); if (!stay) b.openNew(b.store.inPrivate) })
+    add("Close all ${if (b.store.inPrivate) "private " else ""}tabs" to { val p = b.store.inPrivate; b.closeAll(p); if (p && !stay) b.openNew(true) })
 }
 
 fun addressActions(b: Browser, ctx: Context) = buildList<Pair<String, () -> Unit>> {

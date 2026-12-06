@@ -62,27 +62,25 @@ function torRoute(details) {
   return { type: "socks", host: "127.0.0.1", port: torPort, proxyDNS: true, username: "psi:" + firstParty(details), password: "psi" };
 }
 
-browser.proxy.onRequest.addListener(async (details) => {
+// Every request (and every encrypted DNS lookup) waits for this answer, so it's given straight away whenever
+// possible: synchronously, with nothing sent to the app. Only a tab seen for the first time needs a lookup.
+function routeFor(details, priv) {
+  if (!priv) return { type: "direct" };
+  const site = siteOf(hostOf(details.documentUrl || details.originUrl || details.url));
+  if (privateMode === "dns" || directSites.has(site)) return { type: "direct" };
+  return torRoute(details);
+}
+browser.proxy.onRequest.addListener((details) => {
   const host = hostOf(details.url);
-  let priv = false, decision;
-  if (isLocal(host)) decision = { type: "direct" };
-  else if (details.tabId < 0 && /(^|\.)ocsp\.|\/ocsp/i.test(details.url)) {
+  if (isLocal(host)) return { type: "direct" };
+  if (isPrivateStore(details.cookieStoreId)) return routeFor(details, true);
+  if (details.tabId < 0) {
     // Certificate status checks name the certificate being checked; they go over Tor when it's up.
-    decision = torPort ? torRoute(details) : { type: "direct" };
-  } else {
-    priv = isPrivateStore(details.cookieStoreId) || await isPrivateTab(details.tabId);
-    const site = siteOf(hostOf(details.documentUrl || details.originUrl || details.url));
-    if (!priv) decision = { type: "direct" };
-    else if (privateMode === "dns" || directSites.has(site)) decision = { type: "direct" };
-    else decision = torRoute(details);
+    if (/(^|\.)ocsp\.|\/ocsp/i.test(details.url)) return torPort ? torRoute(details) : { type: "direct" };
+    return { type: "direct" };
   }
-  if (priv || details.tabId < 0 || logBudget-- > 0) {
-    nativePort.postMessage({
-      type: "proxy", url: details.url.slice(0, 120), tabId: details.tabId, kind: details.type,
-      private: priv, route: decision.type + (decision.port ? ":" + decision.port : "")
-    });
-  }
-  return decision;
+  if (tabPrivate.has(details.tabId)) return routeFor(details, tabPrivate.get(details.tabId));
+  return isPrivateTab(details.tabId).then((p) => routeFor(details, p));
 }, { urls: ["<all_urls>"] });
 
 // Pages ask whether their tab is private (content.js guards WebRTC and service workers until told).
@@ -110,7 +108,71 @@ function setSelection(color) {
     applySelection(t.id);
   }), () => {});
 }
-browser.webNavigation.onCommitted.addListener((d) => applySelection(d.tabId, d.frameId));
+browser.webNavigation.onCommitted.addListener((d) => {
+  applySelection(d.tabId, d.frameId);
+  if (d.frameId === 0) applyDark(d.tabId, d.url);
+});
+
+// ---------- dark pages ----------
+// A colour-inverting filter the phone's GPU applies while drawing, put in as a browser-level style before the page
+// draws. Photos, video and embeds are flipped back. No page scripts and no stylesheet rewriting, so pages load as
+// fast as without it. Pages that are dark already (checked by dark.js) are left alone and remembered.
+const DARK_CSS = `html { filter: invert(1) hue-rotate(180deg) !important; }
+html { background-color: #fff; }
+img:not(picture img):not(:fullscreen):not(:popover-open), picture:not(:fullscreen), video:not(:fullscreen):not(:popover-open),
+canvas:not(:fullscreen), iframe:not(:fullscreen), embed, object, svg image,
+[style*="background-image"]:not(html):not(body) { filter: invert(1) hue-rotate(180deg) !important; }`;
+let darkOn = false;
+let darkOffSites = new Set();   // sites where the user turned it off
+let darkNative = new Set();     // sites found to be dark already
+const darkApplied = new Map();  // tabId -> the selection style added with it
+
+// The selection colour is drawn inside the filtered page, so it's given the colour that comes out as the accent.
+function unfilter(rgba) {
+  const m = rgba && rgba.match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)/);
+  if (!m) return null;
+  const t = [m[1] / 255, m[2] / 255, m[3] / 255];
+  const H = [[-0.574, 1.43, 0.144], [0.426, 0.43, 0.144], [0.426, 1.43, -0.856]];
+  const c = H.map((r) => Math.round(Math.min(1, Math.max(0, 1 - (r[0] * t[0] + r[1] * t[1] + r[2] * t[2]))) * 255));
+  return "rgba(" + c.join(", ") + ", " + (m[4] || 1) + ")";
+}
+function darkSkip(host) { return !darkOn || darkOffSites.has(host) || darkNative.has(host); }
+function applyDark(tabId, url) {
+  const host = hostOf(url || "");
+  if (!/^https?:/.test(url || "") || darkSkip(host)) { darkApplied.delete(tabId); return; }
+  browser.tabs.insertCSS(tabId, { code: DARK_CSS, cssOrigin: "user", frameId: 0, runAt: "document_start" }).catch(() => {});
+  let sel = null;
+  if (selectionCode) {
+    const c = unfilter((selectionCode.match(/background-color: ([^!]+) !important/) || [])[1]);
+    if (c) {
+      sel = selectionStyle(c);
+      browser.tabs.insertCSS(tabId, { code: sel, cssOrigin: "user", frameId: 0, runAt: "document_start" }).catch(() => {});
+    }
+  }
+  darkApplied.set(tabId, sel);
+}
+function removeDark(tabId) {
+  if (!darkApplied.has(tabId)) return;
+  const sel = darkApplied.get(tabId);
+  darkApplied.delete(tabId);
+  browser.tabs.removeCSS(tabId, { code: DARK_CSS, cssOrigin: "user", frameId: 0 }).catch(() => {});
+  if (sel) browser.tabs.removeCSS(tabId, { code: sel, cssOrigin: "user", frameId: 0 }).catch(() => {});
+}
+// Settings changed: open pages follow straight away.
+function setDark(on, off) {
+  darkOn = !!on;
+  darkOffSites = new Set(Array.isArray(off) ? off : []);
+  browser.storage.local.set({ darkOn, darkOffSites: [...darkOffSites] }).catch(() => {});
+  browser.tabs.query({}).then((tabs) => tabs.forEach((t) => {
+    const want = !darkSkip(hostOf(t.url || "")) && /^https?:/.test(t.url || "");
+    if (want && !darkApplied.has(t.id)) applyDark(t.id, t.url);
+    else if (!want) removeDark(t.id);
+  }), () => {});
+}
+browser.storage.local.get(["darkOn", "darkOffSites", "darkNative"]).then((s) => {
+  darkOn = !!s.darkOn; darkOffSites = new Set(s.darkOffSites || []); darkNative = new Set(s.darkNative || []);
+}, () => {});
+browser.tabs.onRemoved.addListener((tabId) => darkApplied.delete(tabId));
 browser.storage.local.get("selection").then((s) => { if (s && s.selection && !selectionCode) setSelection(s.selection); }, () => {});
 
 // Connecting last tells the app that private routing is in place; it holds private loads until then.
@@ -121,6 +183,7 @@ nativePort.onMessage.addListener((m) => {
     nativePort.postMessage({ type: "log", text: "tor port set to " + torPort });
   }
   if (m && m.type === "selection") setSelection(m.color);
+  if (m && m.type === "dark") setDark(m.on, m.off);
   if (m && m.type === "cookies" && ["reject", "accept", "off"].includes(m.mode)) browser.storage.local.set({ cookieMode: m.mode }).catch(() => {});
   if (m && m.type === "uiScale" && m.scale > 0.5 && m.scale < 2) browser.storage.local.set({ uiScale: m.scale }).catch(() => {});
   if (m && m.type === "privacy") {
@@ -138,6 +201,14 @@ browser.tabs.onRemoved.addListener((tabId) => { for (const [k, a] of articles) i
 
 browser.runtime.onMessage.addListener((m, sender) => {
   const tab = sender.tab || {};
+  if (m && m.type === "darkCheck" && sender.frameId === 0 && tab.id != null) {
+    if (m.dark && darkApplied.has(tab.id)) {
+      removeDark(tab.id);
+      darkNative.add(m.host);
+      browser.storage.local.set({ darkNative: [...darkNative] }).catch(() => {});
+    }
+    return;
+  }
   if (m && m.type === "loadReadability") {
     return browser.tabs.executeScript(tab.id, { file: "lib/Readability.js", frameId: 0 }).then(() => true);
   }

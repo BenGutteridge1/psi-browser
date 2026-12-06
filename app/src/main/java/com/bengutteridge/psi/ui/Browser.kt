@@ -85,7 +85,7 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
     var swipeShot by mutableStateOf<Pair<android.graphics.Bitmap, Int>?>(null)
     val navHistory = mutableStateMapOf<String, Pair<List<GeckoSession.HistoryDelegate.HistoryItem>, Int>>()
 
-    data class Closed(val tab: Tab, val index: Int, val at: Long = System.currentTimeMillis())
+    data class Closed(val tab: Tab, val index: Int, val at: Long = System.currentTimeMillis(), var opened: Tab? = null)
 
     private var view: GeckoView? = null
     var activity: Activity? = null
@@ -236,6 +236,7 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
     }
 
     fun openNew(private: Boolean, url: String? = null, fromApp: Boolean = false): Tab? {
+        if (private) app.tor.start()
         if (private && lock.locked) {
             store.inPrivate = true; hidePrivate(); lock.requested()
             lock.whenUnlocked { openNew(true, url) }
@@ -250,6 +251,7 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
 
     /** From the tab overview: shows the other space, which may be empty (the overview stays open). */
     fun switchSpace(private: Boolean) {
+        if (private) app.tor.start()
         if (private && lock.locked) { Log.d(TAG, "space -> private (locked)"); store.inPrivate = true; hidePrivate(); lock.requested(); return }
         val tab = store.current(private) ?: store.list(private).lastOrNull()
         if (tab != null) show(tab) else { store.inPrivate = private; pool.visibleId = null; view?.releaseSession() }
@@ -281,7 +283,14 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
         val target = l.getOrNull(i + direction)
         when {
             target != null -> show(target, slide = direction)
-            direction > 0 && current?.isNewTab == false -> openNew(store.inPrivate)
+            // Past either end: a new tab on that side, switched to (not when already on an empty new tab).
+            current?.isNewTab == false -> {
+                val private = store.inPrivate
+                if (private && lock.locked) return
+                val tab = store.newTab(private, null, afterId = current?.id, first = direction < 0)
+                show(tab, slide = direction)
+                overlay = if (settings.ntKeyboard) Overlay.ADDRESS.also { addressPrivate = private } else Overlay.NONE
+            }
         }
     }
 
@@ -289,6 +298,7 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
 
     fun navigate(input: String, private: Boolean = addressPrivate) {
         if (input.isBlank()) return
+        if (private) app.tor.start()
         if (private && lock.locked) {
             overlay = Overlay.NONE; store.inPrivate = true; hidePrivate(); lock.requested()
             lock.whenUnlocked { navigate(input, true) }
@@ -325,11 +335,17 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
         thumbs.drop(tab)
         // The page is kept (inactive) through the 5 s undo window: shutting it down now cost a dropped
         // frame in the card's exit animation, and keeping it makes Undo instant. Sound stops at once.
-        if (tab.playing) videos.cmd(tab, "pause")
+        // Every source of sound, not just the video Psi's player follows: embeds in frames, audio elements,
+        // sites using their own player. Through the page and through the engine's own media controls.
+        videos.silence(tab)
+        tab.media?.pause()
         pool.sessionOf(tab)?.let { s -> app.runtime.webExtensionController.setTabActive(s, false); s.setActive(false) }
         val stamp = undo
         main.postDelayed({ if (undo === stamp) { undo = null; finishClose(stamp!!) } }, 5000)
-        if (wasVisible) {
+        if (!tab.private && store.list(false).isEmpty()) {
+            // The normal space is never left empty: a new tab opens and Psi goes into it (from the overview too).
+            stamp?.opened = openNew(false)
+        } else if (wasVisible) {
             val next = store.current(tab.private)
             if (next != null) showNow(next) else if (overlay != Overlay.TABS) openNew(tab.private) else pool.visibleId = null
         }
@@ -339,6 +355,9 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
         val u = undo ?: return
         undo = null
         store.restore(u.tab, u.index)
+        videos.unsilence(u.tab)
+        // The blank tab opened because the space was empty goes again, if it's still blank.
+        u.opened?.let { t -> if (t.isNewTab && store.find(t.id) != null) { store.remove(t); pool.unload(t); store.forget(t) } }
         if (overlay != Overlay.TABS) show(u.tab)
     }
 
@@ -354,6 +373,7 @@ class Browser(val app: PsiApp) : SessionPool.Events, com.bengutteridge.psi.engin
         pool.closeAll(private)
         store.clear(private)
         if (store.inPrivate == private) pool.visibleId = null
+        if (!private) openNew(false) // the normal space is never left empty
     }
 
     // ---- page tools ----
