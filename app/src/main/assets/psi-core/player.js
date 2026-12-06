@@ -154,6 +154,8 @@
   .time span{font-weight:500;opacity:.62}
   .sp{flex:1}
   .cc[aria-pressed="true"]{color:var(--acc,#8ec5ff)}
+  /* Paused: the big play in the middle says it already, so the row's button makes way for the time. */
+  .w.paused .row .play{display:none}
   .ctr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:calc(40px * var(--u,1));
       opacity:0;transition:opacity .2s;pointer-events:none}
   .w.show.paused .ctr{opacity:1;pointer-events:auto}
